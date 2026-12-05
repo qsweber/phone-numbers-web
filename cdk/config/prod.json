@@ -1,5 +1,5 @@
 {
-  "env": "production",
+  "env": "prod",
   "account": "120356305272",
   "region": "us-west-2",
   "bucketName": "phone-numbers.quinnweber.com",

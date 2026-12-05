@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <link rel="icon" href="/favicon.ico" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#000000" />
+        <meta name="theme-color" content="#1f6feb" />
         <meta
           name="description"
           content="Get a memorable, alphanumeric representation of your phone number."

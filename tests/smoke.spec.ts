@@ -68,9 +68,59 @@ test("submitting a phone number shows the match", async ({ page }) => {
   });
 
   await page.goto("/");
-  await page.getByLabel("Phone number").fill("1800837863");
-  await page.getByRole("button", { name: "Submit" }).click();
+  const input = page.getByLabel("Phone number", { exact: true });
+  await input.fill("1800837863");
+  await expect(input).toHaveValue("1 (800) 837-863");
+  await page.getByRole("button", { name: "Find my words" }).click();
 
   await expect(page.getByTestId("result")).toHaveText("1800 test me");
   expect(errors).toEqual([]);
+});
+
+test("the input formats as you type and accepts letters", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByLabel("Phone number", { exact: true });
+
+  await input.pressSequentially("8008378630");
+  await expect(input).toHaveValue("(800) 837-8630");
+
+  // Backspace right after a separator deletes the digit before it.
+  await input.press("End");
+  for (let i = 0; i < 4; i++) {
+    await input.press("ArrowLeft");
+  }
+  await input.press("Backspace");
+  await expect(input).toHaveValue("(800) 838-630");
+
+  await input.fill("1-800-FLOWERS");
+  await expect(input).toHaveValue("1 (800) 356-9377");
+});
+
+test("the keypad enters digits and the request sends only digits", async ({
+  page,
+}) => {
+  let requested: string | null = null;
+  await page.route("**/match?value=*", async (route) => {
+    requested = new URL(route.request().url()).searchParams.get("value");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: JSON.stringify({ input: requested, match: "test" }),
+    });
+  });
+
+  await page.goto("/");
+  const keypad = page.getByRole("group", { name: "Keypad" });
+  for (const key of ["8 TUV", "3 DEF", "7 PQRS", "8 TUV", "9 WXYZ"]) {
+    await keypad.getByRole("button", { name: key, exact: true }).click();
+  }
+  await keypad.getByRole("button", { name: "Delete last digit" }).click();
+
+  const input = page.getByLabel("Phone number", { exact: true });
+  await expect(input).toHaveValue("(837) 8");
+
+  await page.getByRole("button", { name: "Find my words" }).click();
+  await expect(page.getByTestId("result")).toHaveText("test");
+  expect(requested).toBe("8378");
 });

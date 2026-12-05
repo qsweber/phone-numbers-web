@@ -2,18 +2,23 @@ name: Production Deployment
 
 on:
   push:
-    branches: [master]
+    branches: [main]
 
 permissions:
   id-token: write
   contents: read
 
+# Deploys to one environment must never overlap: cancelling one halfway can leave the stack stuck.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
     with:
-      stack: production
-      environment: production
+      stack: prod
+      environment: prod
       run-deploy: true
 
   release:
@@ -28,7 +33,7 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v8
         with:
-          name: build-production
+          name: build-prod
       - name: get-npm-version
         id: package-version
         run: |
