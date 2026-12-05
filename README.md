@@ -5,7 +5,7 @@
 This is the front-end for https://github.com/qsweber/phone-numbers. Enter a phone number and get a
 memorable, alphanumeric representation of it.
 
-Prod: https://phone-numbers.quinnweber.com/ (dev: https://phone-numbers-dev.quinnweber.com/)
+Prod: https://phone-numbers.quinnweber.com/ (dev: https://dev-phone-numbers.quinnweber.com/)
 
 Built with [Next.js](https://nextjs.org/) (App Router) as a fully static export, following the CI
 and CDK patterns from [website-template](https://github.com/qsweber/website-template) (without the
