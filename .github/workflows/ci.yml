@@ -6,11 +6,11 @@ on:
       stack:
         required: true
         type: string
-        description: "CDK stack environment suffix (dev or production)"
+        description: "CDK stack environment suffix (dev or prod)"
       environment:
         required: true
         type: string
-        description: "GitHub environment name (dev or production)"
+        description: "GitHub environment name (dev or prod)"
       run-deploy:
         required: false
         type: boolean
