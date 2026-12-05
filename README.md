@@ -5,7 +5,7 @@
 This is the front-end for https://github.com/qsweber/phone-numbers. Enter a phone number and get a
 memorable, alphanumeric representation of it.
 
-Prod: https://phone-numbers.quinnweber.com/ (dev: https://dev-phone-numbers.quinnweber.com/)
+Prod: https://phonenumbers.quinnweber.com/ (dev: https://phonenumbers-dev.quinnweber.com/)
 
 Built with [Next.js](https://nextjs.org/) (App Router) as a fully static export, following the CI
 and CDK patterns from [website-template](https://github.com/qsweber/website-template) (without the
@@ -15,10 +15,10 @@ Cognito/auth pieces).
 
 The site calls `GET {NEXT_PUBLIC_API_URL}/match?value=<phone number>` on the phone-numbers API:
 
-| Environment | API URL                                           |
-| ----------- | ------------------------------------------------- |
-| dev         | `https://phone-numbers-api-dev.quinnweber.com/v1` |
-| prod        | `https://phone-numbers-api.quinnweber.com/v1`     |
+| Environment | API URL                                          |
+| ----------- | ------------------------------------------------ |
+| dev         | `https://phonenumbers-dev-api.quinnweber.com/v1` |
+| prod        | `https://phonenumbers-api.quinnweber.com/v1`     |
 
 These live in `cdk/config/*.json`, are exposed as the stack's `ApiUrl` output, and CI passes that
 output to the build as `NEXT_PUBLIC_API_URL`.
@@ -26,7 +26,7 @@ output to the build as `NEXT_PUBLIC_API_URL`.
 For local development, create `.env.local`:
 
 ```
-NEXT_PUBLIC_API_URL=https://phone-numbers-api-dev.quinnweber.com/v1
+NEXT_PUBLIC_API_URL=https://phonenumbers-dev-api.quinnweber.com/v1
 ```
 
 ## Available Scripts
@@ -39,7 +39,9 @@ NEXT_PUBLIC_API_URL=https://phone-numbers-api-dev.quinnweber.com/v1
 
 ## Deployment
 
-AWS CDK (`cdk/`) manages the S3 + CloudFront + Route 53 infrastructure. To work with it locally:
+AWS CDK (`cdk/`) manages the S3 + CloudFront + Route 53 infrastructure. The site is built into the
+`phone-numbers-web-{dev,prod}-site` bucket and served by CloudFront at the hostname in
+`cdk/config/*.json` (`siteDomain`). To work with it locally:
 
 ```bash
 cd cdk

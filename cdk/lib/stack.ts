@@ -60,7 +60,7 @@ export class PhoneNumbersWebStack extends Stack {
     const distribution = new CfnDistribution(this, "Distribution", {
       distributionConfig: {
         enabled: true,
-        aliases: [cfg.bucketName],
+        aliases: [cfg.siteDomain],
         defaultRootObject: "index.html",
         ipv6Enabled: true,
         comment: "",
@@ -111,7 +111,7 @@ export class PhoneNumbersWebStack extends Stack {
     distribution.addDependency(bucket);
 
     const cnameRecord = new CfnRecordSet(this, "CNameRecord", {
-      name: cfg.bucketName,
+      name: cfg.siteDomain,
       type: "CNAME",
       hostedZoneId: cfg.zoneId,
       ttl: "3600",
@@ -121,7 +121,7 @@ export class PhoneNumbersWebStack extends Stack {
     cnameRecord.addDependency(distribution);
 
     new CfnOutput(this, "DistributionId", { value: distribution.ref });
-    new CfnOutput(this, "SiteUrl", { value: `https://${cfg.bucketName}` });
+    new CfnOutput(this, "SiteUrl", { value: `https://${cfg.siteDomain}` });
     new CfnOutput(this, "S3BucketUri", { value: `s3://${cfg.bucketName}` });
     new CfnOutput(this, "ApiUrl", { value: cfg.apiUrl });
   }
