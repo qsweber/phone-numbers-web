@@ -1,7 +1,6 @@
 import { App, CfnOutput, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { CfnBucket, CfnBucketPolicy } from "aws-cdk-lib/aws-s3";
 import { CfnDistribution, CfnFunction } from "aws-cdk-lib/aws-cloudfront";
-import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import { CfnRecordSet } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 import { EnvConfig } from "./config";
@@ -64,14 +63,8 @@ export class PhoneNumbersWebStack extends Stack {
     });
     bucketPolicy.addDependency(bucket);
 
-    // The phone-numbers API (qsweber/phone-numbers) is served at its execute-api endpoint. Its
-    // hostname is read from SSM when this stack deploys, so redeploy this stack if the API is
-    // ever replaced.
+    // The phone-numbers API (qsweber/phone-numbers) is served at its execute-api endpoint.
     const apiOriginId = "PhoneNumbersApi";
-    const apiHostname = StringParameter.valueForStringParameter(
-      this,
-      cfg.apiHostnameParameter,
-    );
 
     // The API serves /v1/...; strip the /api prefix the site uses for it. The /api/* behaviour
     // is the only one using this function, so every URI it sees starts with "/api/".
@@ -113,7 +106,7 @@ export class PhoneNumbersWebStack extends Stack {
           },
           {
             id: apiOriginId,
-            domainName: apiHostname,
+            domainName: cfg.apiHostname,
             customOriginConfig: {
               httpsPort: 443,
               originProtocolPolicy: "https-only",

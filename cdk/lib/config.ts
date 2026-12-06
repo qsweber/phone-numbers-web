@@ -8,7 +8,7 @@ export interface EnvConfig {
   siteDomain: string;
   zoneId: string;
   certificateArn: string;
-  // SSM parameter holding the hostname of the phone-numbers API's execute-api endpoint, written by
-  // the phone-numbers stack. CloudFront proxies /api/* to that host.
-  apiHostnameParameter: string;
+  // Hostname of the phone-numbers API's execute-api endpoint (the phone-numbers stack's ApiURL
+  // output, without https:// and /v1). CloudFront proxies /api/* to that host.
+  apiHostname: string;
 }

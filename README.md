@@ -16,9 +16,8 @@ Cognito/auth pieces).
 The site calls `GET /api/v1/match?value=<phone number>` on its own origin. The CloudFront
 distribution sends `/api/*` to the phone-numbers API's execute-api endpoint, uncached, with a
 CloudFront Function that strips the `/api` prefix (the API serves `/v1/...`). The endpoint's
-hostname is read at deploy time from the SSM parameter that the phone-numbers stack writes
-(`apiHostnameParameter` in `cdk/config/*.json`, e.g. `/phone-numbers/prod/api-hostname`), so if the
-API is ever replaced, redeploy this stack to pick up the new hostname.
+hostname is `apiHostname` in `cdk/config/*.json` (the phone-numbers stack's `ApiURL` output, without
+`https://` and `/v1`); update it there if the API is ever replaced.
 
 For local development, point the client at the dev site's proxy (the API allows any origin) by
 creating `.env.local`:
@@ -37,8 +36,7 @@ NEXT_PUBLIC_API_URL=https://phonenumbers-dev.quinnweber.com/api/v1
 
 ## Deployment
 
-AWS CDK (`cdk/`) manages the S3 + CloudFront + Route 53 infrastructure. The phone-numbers stack
-must be deployed first in each environment, since this stack reads the API hostname it publishes. The site is built into the
+AWS CDK (`cdk/`) manages the S3 + CloudFront + Route 53 infrastructure. The site is built into the
 `phone-numbers-web-{dev,prod}-site` bucket and served by CloudFront at the hostname in
 `cdk/config/*.json` (`siteDomain`). To work with it locally:
 
