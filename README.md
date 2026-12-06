@@ -13,20 +13,18 @@ Cognito/auth pieces).
 
 ## API
 
-The site calls `GET {NEXT_PUBLIC_API_URL}/match?value=<phone number>` on the phone-numbers API:
+The site calls `GET /api/v1/match?value=<phone number>` on its own origin. The CloudFront
+distribution sends `/api/*` to the phone-numbers API's execute-api endpoint, uncached, with a
+CloudFront Function that strips the `/api` prefix (the API serves `/v1/...`). The endpoint's
+hostname is read at deploy time from the SSM parameter that the phone-numbers stack writes
+(`apiHostnameParameter` in `cdk/config/*.json`, e.g. `/phone-numbers/prod/api-hostname`), so if the
+API is ever replaced, redeploy this stack to pick up the new hostname.
 
-| Environment | API URL                                          |
-| ----------- | ------------------------------------------------ |
-| dev         | `https://phonenumbers-dev-api.quinnweber.com/v1` |
-| prod        | `https://phonenumbers-api.quinnweber.com/v1`     |
-
-These live in `cdk/config/*.json`, are exposed as the stack's `ApiUrl` output, and CI passes that
-output to the build as `NEXT_PUBLIC_API_URL`.
-
-For local development, create `.env.local`:
+For local development, point the client at the dev site's proxy (the API allows any origin) by
+creating `.env.local`:
 
 ```
-NEXT_PUBLIC_API_URL=https://phonenumbers-dev-api.quinnweber.com/v1
+NEXT_PUBLIC_API_URL=https://phonenumbers-dev.quinnweber.com/api/v1
 ```
 
 ## Available Scripts
@@ -39,7 +37,8 @@ NEXT_PUBLIC_API_URL=https://phonenumbers-dev-api.quinnweber.com/v1
 
 ## Deployment
 
-AWS CDK (`cdk/`) manages the S3 + CloudFront + Route 53 infrastructure. The site is built into the
+AWS CDK (`cdk/`) manages the S3 + CloudFront + Route 53 infrastructure. The phone-numbers stack
+must be deployed first in each environment, since this stack reads the API hostname it publishes. The site is built into the
 `phone-numbers-web-{dev,prod}-site` bucket and served by CloudFront at the hostname in
 `cdk/config/*.json` (`siteDomain`). To work with it locally:
 
@@ -51,8 +50,9 @@ npx cdk deploy phone-numbers-web-dev
 ```
 
 CI (`.github/workflows/ci.yml`) is a reusable workflow that lints/type-checks, runs `cdk deploy`,
-builds the site against the stack's `ApiUrl`, runs Playwright smoke tests, syncs `out/` to S3,
-invalidates CloudFront, and then checks the live site and API respond.
+builds the site, runs Playwright smoke tests, syncs `out/` to S3,
+invalidates CloudFront, and then checks the live site and the API (through the site's `/api/*`)
+respond.
 
 - Pull requests to `main` deploy `phone-numbers-web-dev` and show a CDK diff for prod.
 - Pushes to `main` deploy `phone-numbers-web-prod` and cut a GitHub release.
