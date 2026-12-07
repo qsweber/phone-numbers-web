@@ -13,21 +13,15 @@ Cognito/auth pieces).
 
 ## API
 
-The site calls `GET {NEXT_PUBLIC_API_URL}/match?value=<phone number>` on the phone-numbers API:
+The site calls `GET /api/v1/match?value=<phone number>` on its own origin. The CloudFront
+distribution sends `/api/*` to the phone-numbers API's execute-api endpoint, uncached, with a
+CloudFront Function that strips the `/api` prefix (the API serves `/v1/...`). The endpoint's
+hostname is `apiHostname` in `cdk/config/*.json` (the phone-numbers stack's `ApiURL` output, without
+`https://` and `/v1`); update it there if the API is ever replaced.
 
-| Environment | API URL                                          |
-| ----------- | ------------------------------------------------ |
-| dev         | `https://phonenumbers-dev-api.quinnweber.com/v1` |
-| prod        | `https://phonenumbers-api.quinnweber.com/v1`     |
-
-These live in `cdk/config/*.json`, are exposed as the stack's `ApiUrl` output, and CI passes that
-output to the build as `NEXT_PUBLIC_API_URL`.
-
-For local development, create `.env.local`:
-
-```
-NEXT_PUBLIC_API_URL=https://phonenumbers-dev-api.quinnweber.com/v1
-```
+The API has no CORS configuration, so the browser must always call it on the page's own origin.
+For local development, `npm run dev` proxies `/api/*` to the dev site
+(`https://phonenumbers-dev.quinnweber.com/api/*`; see `next.config.js`), so no setup is needed.
 
 ## Available Scripts
 
@@ -51,8 +45,9 @@ npx cdk deploy phone-numbers-web-dev
 ```
 
 CI (`.github/workflows/ci.yml`) is a reusable workflow that lints/type-checks, runs `cdk deploy`,
-builds the site against the stack's `ApiUrl`, runs Playwright smoke tests, syncs `out/` to S3,
-invalidates CloudFront, and then checks the live site and API respond.
+builds the site, runs Playwright smoke tests, syncs `out/` to S3,
+invalidates CloudFront, and then checks the live site and the API (through the site's `/api/*`)
+respond.
 
 - Pull requests to `main` deploy `phone-numbers-web-dev` and show a CDK diff for prod.
 - Pushes to `main` deploy `phone-numbers-web-prod` and cut a GitHub release.

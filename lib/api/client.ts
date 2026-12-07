@@ -1,9 +1,8 @@
 /**
  * Minimal client for the phone-numbers API (https://github.com/qsweber/phone-numbers).
  *
- * The base URL (e.g. https://phone-numbers-api.quinnweber.com/v1) comes from
- * NEXT_PUBLIC_API_URL, which CI reads from the CDK stack's ApiUrl output at
- * build time.
+ * The client always calls its own origin at /api/v1. The site's CloudFront distribution proxies
+ * /api/* to the API, and `npm run dev` proxies it to the dev site (next.config.js).
  */
 
 export interface MatchResponse {
@@ -11,30 +10,20 @@ export interface MatchResponse {
   match: string;
 }
 
-const getBaseUrl = (): string => {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!baseUrl) {
-    throw new Error(
-      "NEXT_PUBLIC_API_URL environment variable is not set. It must be defined to configure the API client base URL.",
-    );
-  }
-
-  return baseUrl;
-};
+const baseUrl = "/api/v1";
 
 /**
  * Fire-and-forget request to wake the API before the user submits. This absorbs a Lambda cold
- * start while the user is still typing, and opens the TCP/TLS connection that the browser then
- * reuses for the /match request.
+ * start while the user is still typing.
  */
 export const warmUp = (): void => {
-  fetch(`${getBaseUrl()}/ping`).catch(() => {
+  fetch(`${baseUrl}/ping`).catch(() => {
     // Best effort: a failed warm-up shouldn't affect the page.
   });
 };
 
 export const getMatch = async (phoneNumber: string): Promise<MatchResponse> => {
-  const url = `${getBaseUrl()}/match?value=${encodeURIComponent(phoneNumber)}`;
+  const url = `${baseUrl}/match?value=${encodeURIComponent(phoneNumber)}`;
   const response = await fetch(url);
 
   if (!response.ok) {
