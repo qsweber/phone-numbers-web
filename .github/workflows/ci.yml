@@ -72,25 +72,19 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # Synth packages out/ as the site's asset, so it needs the build.
   cdk-checks:
     runs-on: ubuntu-latest
-    needs: [build]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v8
-        with:
-          name: build-${{ inputs.stack }}
-      - run: unzip build.zip
       - run: cd cdk && npm ci
       - run: cd cdk && npx tsc --noEmit
       - run: cd cdk && npx cdk synth --all
 
-  # One cdk deploy updates the infrastructure, uploads out/ to the bucket and invalidates
-  # CloudFront, waiting for the invalidation to finish.
+  # Updates the infrastructure, syncs the build to the bucket, then invalidates CloudFront and
+  # waits for the invalidation to finish.
   deploy:
     runs-on: ubuntu-latest
     needs: [test, build, smoke-test, cdk-checks]
@@ -118,10 +112,21 @@ jobs:
       - id: cdk-outputs
         run: |
           STACK_NAME=phone-numbers-web-${{ inputs.stack }}
+          DISTRIBUTION_ID=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$AWS_REGION" --query "Stacks[0].Outputs[?OutputKey=='DistributionId'].OutputValue" --output text)
+          S3_BUCKET_URI=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$AWS_REGION" --query "Stacks[0].Outputs[?OutputKey=='S3BucketUri'].OutputValue" --output text)
           SITE_URL=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$AWS_REGION" --query "Stacks[0].Outputs[?OutputKey=='SiteUrl'].OutputValue" --output text)
           API_URL=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$AWS_REGION" --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          echo "distributionId=$DISTRIBUTION_ID" >> $GITHUB_OUTPUT
+          echo "s3BucketUri=$S3_BUCKET_URI" >> $GITHUB_OUTPUT
           echo "siteUrl=$SITE_URL" >> $GITHUB_OUTPUT
           echo "apiUrl=$API_URL" >> $GITHUB_OUTPUT
+      - name: Sync the build to S3
+        run: aws s3 sync --acl public-read --delete ./out ${{ steps.cdk-outputs.outputs.s3BucketUri }}
+      - name: Invalidate CloudFront and wait for it
+        run: |
+          DISTRIBUTION_ID=${{ steps.cdk-outputs.outputs.distributionId }}
+          INVALIDATION_ID=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/*' --query 'Invalidation.Id' --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$INVALIDATION_ID"
 
   post-deploy-check:
     runs-on: ubuntu-latest

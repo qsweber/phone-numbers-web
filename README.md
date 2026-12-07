@@ -33,14 +33,11 @@ For local development, `npm run dev` proxies `/api/*` to the dev site
 
 ## Deployment
 
-AWS CDK (`cdk/`) manages the S3 + CloudFront + Route 53 infrastructure and the site's files. The
-stack serves the `phone-numbers-web-{dev,prod}-site` bucket through CloudFront at the hostname in
-`cdk/config/*.json` (`siteDomain`). A `BucketDeployment` uploads the static export (`out/`) to the
-bucket, deletes files that are no longer in the build, and invalidates CloudFront, all as part of
-`cdk deploy`. Synth packages `out/`, so build the site first:
+AWS CDK (`cdk/`) manages the S3 + CloudFront + Route 53 infrastructure. The site is built into the
+`phone-numbers-web-{dev,prod}-site` bucket and served by CloudFront at the hostname in
+`cdk/config/*.json` (`siteDomain`). To work with it locally:
 
 ```bash
-npm run build
 cd cdk
 npm install
 npx cdk diff phone-numbers-web-dev        # or phone-numbers-web-prod
@@ -48,8 +45,9 @@ npx cdk deploy phone-numbers-web-dev
 ```
 
 CI (`.github/workflows/ci.yml`) is a reusable workflow that lints/type-checks, builds the site, runs
-Playwright smoke tests against the build, synthesizes the stacks, runs `cdk deploy` with the build,
-and then checks the live site and the API (through the site's `/api/*`) respond.
+Playwright smoke tests against the build and synthesizes the stacks. Its deploy job then runs
+`cdk deploy`, syncs `out/` to S3, invalidates CloudFront and waits for the invalidation, and a final
+job checks the live site and the API (through the site's `/api/*`) respond.
 
 - Pull requests to `main` deploy `phone-numbers-web-dev`.
 - Pushes to `main` deploy `phone-numbers-web-prod` and cut a GitHub release.
