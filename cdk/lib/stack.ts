@@ -14,7 +14,7 @@ export class PhoneNumbersWebStack extends Stack {
   constructor(scope: App, id: string, cfg: EnvConfig, props: StackProps) {
     super(scope, id, props);
 
-    const originId = `S3-Website-${cfg.bucketName}.s3-website-${cfg.region}.amazonaws.com`;
+    const siteOriginId = "site";
 
     const bucket = new CfnBucket(this, "Bucket", {
       bucketName: cfg.bucketName,
@@ -94,7 +94,7 @@ export class PhoneNumbersWebStack extends Stack {
         httpVersion: "http2",
         origins: [
           {
-            id: originId,
+            id: siteOriginId,
             domainName: `${cfg.bucketName}.s3-website-${cfg.region}.amazonaws.com`,
             customOriginConfig: {
               httpPort: 80,
@@ -136,7 +136,7 @@ export class PhoneNumbersWebStack extends Stack {
           },
         ],
         defaultCacheBehavior: {
-          targetOriginId: originId,
+          targetOriginId: siteOriginId,
           viewerProtocolPolicy: "redirect-to-https",
           allowedMethods: ["GET", "HEAD"],
           cachedMethods: ["GET", "HEAD"],
