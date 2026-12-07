@@ -1,11 +1,19 @@
 import { App, CfnOutput, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
-import { CfnBucket, CfnBucketPolicy } from "aws-cdk-lib/aws-s3";
+import * as path from "path";
+import {
+  Bucket,
+  BucketAccessControl,
+  CfnBucket,
+  CfnBucketPolicy,
+} from "aws-cdk-lib/aws-s3";
 import {
   CachePolicy,
   CfnDistribution,
   CfnFunction,
+  Distribution,
   OriginRequestPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
+import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { CfnRecordSet } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 import { EnvConfig } from "./config";
@@ -178,6 +186,29 @@ export class PhoneNumbersWebStack extends Stack {
     });
     cnameRecord.applyRemovalPolicy(RemovalPolicy.RETAIN);
     cnameRecord.addDependency(distribution);
+
+    // Uploads the static export (out/, built by `npm run build` before synth) to the bucket,
+    // deleting files that are no longer in the build, then invalidates the distribution and waits
+    // for the invalidation to finish.
+    new BucketDeployment(this, "SiteDeployment", {
+      sources: [Source.asset(path.join(__dirname, "../../out"))],
+      destinationBucket: Bucket.fromBucketName(
+        this,
+        "SiteBucket",
+        bucket.ref,
+      ),
+      accessControl: BucketAccessControl.PUBLIC_READ,
+      prune: true,
+      distribution: Distribution.fromDistributionAttributes(
+        this,
+        "SiteDistribution",
+        {
+          distributionId: distribution.ref,
+          domainName: distribution.attrDomainName,
+        },
+      ),
+      distributionPaths: ["/*"],
+    });
 
     new CfnOutput(this, "DistributionId", { value: distribution.ref });
     new CfnOutput(this, "SiteUrl", { value: `https://${cfg.siteDomain}` });
