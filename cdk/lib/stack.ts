@@ -14,6 +14,7 @@ import {
   OriginRequestPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
 import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { CfnRecordSet } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 import { EnvConfig } from "./config";
@@ -208,6 +209,13 @@ export class PhoneNumbersWebStack extends Stack {
         },
       ),
       distributionPaths: ["/*"],
+      // The deployment's Lambda logs here rather than to the automatic /aws/lambda/<function>
+      // group, which never expires.
+      logGroup: new LogGroup(this, "SiteDeploymentLogs", {
+        logGroupName: `/phone-numbers-web-${cfg.env}/site-deployment`,
+        retention: RetentionDays.ONE_MONTH,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
     });
 
     new CfnOutput(this, "DistributionId", { value: distribution.ref });
