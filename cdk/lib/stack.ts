@@ -113,8 +113,10 @@ export class PhoneNumbersWebStack extends Stack {
             },
           },
         ],
-        // /api/* goes to the API, uncached. The managed AllViewerExceptHostHeader policy forwards
-        // the query string and headers but not Host: API Gateway needs its own hostname there.
+        // Path-based routing (CloudFront calls these cache behaviors): /api/* goes to the API,
+        // uncached, and every other path falls through to defaultCacheBehavior (the S3 site). The
+        // AllViewerExceptHostHeader policy forwards the query string and headers but not Host:
+        // API Gateway needs its own hostname there.
         cacheBehaviors: [
           {
             pathPattern: "/api/*",
