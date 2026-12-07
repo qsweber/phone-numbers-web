@@ -51,7 +51,7 @@ CI (`.github/workflows/ci.yml`) is a reusable workflow that lints/type-checks, b
 Playwright smoke tests against the build, synthesizes the stacks, runs `cdk deploy` with the build,
 and then checks the live site and the API (through the site's `/api/*`) respond.
 
-- Pull requests to `main` deploy `phone-numbers-web-dev` and show a CDK diff for prod.
+- Pull requests to `main` deploy `phone-numbers-web-dev`.
 - Pushes to `main` deploy `phone-numbers-web-prod` and cut a GitHub release.
 - Deploys to one environment never overlap: each workflow is in a `deploy-dev` / `deploy-prod`
   concurrency group with `cancel-in-progress: false`.
