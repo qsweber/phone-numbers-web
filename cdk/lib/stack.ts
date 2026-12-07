@@ -1,15 +1,14 @@
 import { App, CfnOutput, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { CfnBucket, CfnBucketPolicy } from "aws-cdk-lib/aws-s3";
-import { CfnDistribution, CfnFunction } from "aws-cdk-lib/aws-cloudfront";
+import {
+  CachePolicy,
+  CfnDistribution,
+  CfnFunction,
+  OriginRequestPolicy,
+} from "aws-cdk-lib/aws-cloudfront";
 import { CfnRecordSet } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 import { EnvConfig } from "./config";
-
-// IDs of AWS-managed CloudFront policies.
-const managedCachePolicyCachingDisabled =
-  "4135ea2d-6df8-44a3-9df3-4b5a84be39ad";
-const managedOriginRequestPolicyAllViewerExceptHostHeader =
-  "b689b0a8-53d0-40ab-baf2-68738e2966ac";
 
 export class PhoneNumbersWebStack extends Stack {
   constructor(scope: App, id: string, cfg: EnvConfig, props: StackProps) {
@@ -64,7 +63,7 @@ export class PhoneNumbersWebStack extends Stack {
     bucketPolicy.addDependency(bucket);
 
     // The phone-numbers API (qsweber/phone-numbers) is served at its execute-api endpoint.
-    const apiOriginId = "PhoneNumbersApi";
+    const apiOriginId = "phone-numbers-api";
 
     // The API serves /v1/...; strip the /api prefix the site uses for it. The /api/* behaviour
     // is the only one using this function, so every URI it sees starts with "/api/".
@@ -124,9 +123,10 @@ export class PhoneNumbersWebStack extends Stack {
             allowedMethods: ["GET", "HEAD", "OPTIONS"],
             cachedMethods: ["GET", "HEAD"],
             compress: true,
-            cachePolicyId: managedCachePolicyCachingDisabled,
+            cachePolicyId: CachePolicy.CACHING_DISABLED.cachePolicyId,
             originRequestPolicyId:
-              managedOriginRequestPolicyAllViewerExceptHostHeader,
+              OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER
+                .originRequestPolicyId,
             functionAssociations: [
               {
                 eventType: "viewer-request",
