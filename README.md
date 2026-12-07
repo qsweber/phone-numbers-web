@@ -19,12 +19,9 @@ CloudFront Function that strips the `/api` prefix (the API serves `/v1/...`). Th
 hostname is `apiHostname` in `cdk/config/*.json` (the phone-numbers stack's `ApiURL` output, without
 `https://` and `/v1`); update it there if the API is ever replaced.
 
-For local development, point the client at the dev site's proxy (the API allows any origin) by
-creating `.env.local`:
-
-```
-NEXT_PUBLIC_API_URL=https://phonenumbers-dev.quinnweber.com/api/v1
-```
+The API has no CORS configuration, so the browser must always call it on the page's own origin.
+For local development, `npm run dev` proxies `/api/*` to the dev site
+(`https://phonenumbers-dev.quinnweber.com/api/*`; see `next.config.js`), so no setup is needed.
 
 ## Available Scripts
 
